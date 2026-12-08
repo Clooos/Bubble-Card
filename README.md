@@ -21,11 +21,14 @@ Bubble Card is a minimalist and customizable card collection for Home Assistant,
 
 **Home Assistant lowest supported version:** 2023.9.0
 
+<!-- ha-marketplace:exclude-start -->
 <details>
 
-<summary>Without HACS</summary>
+<summary>Without the Marketplace or HACS</summary>
 
 <br>
+
+With this method you don't get notified of new versions.
 
 1. Download this file: [bubble-card.js](https://raw.githubusercontent.com/Clooos/Bubble-Card/main/dist/bubble-card.js)
 2. Add this file to your `<config>/www` folder. To get the editor in your language, download `bubble-card-<lang>.json` from the [dist folder](https://github.com/Clooos/Bubble-Card/tree/main/dist) as well, for example `bubble-card-fr.json`, and put it next to `bubble-card.js` (without it the editor stays in English)
@@ -44,7 +47,27 @@ If it's not working, just try to clear your browser cache.
 
 <details>
 
-<summary>With HACS (Recommended)</summary>
+<summary>With the Marketplace (Recommended, Home Assistant 2026.11 and newer)</summary>
+
+<br>
+
+1. Go to **Settings** → **Marketplace**. The first time, accept the community-content warning (**I understand the risks and agree** → **Continue**)
+2. On the **Browse** tab, search for "Bubble Card", or click on the blue button below
+3. Open "Bubble Card" and click on **Install**
+4. Check the version and click on **Install** again. If you manage your dashboard resources in YAML, add the resource that the dialog shows to your configuration
+5. Reload your browser
+6. Go back on your dashboard and click on the icon at the right top corner then on `Edit dashboard`
+7. You can now click on `Add card` in the bottom right corner and search for `Bubble Card`
+
+If it's not working, try to clear your browser/app cache (on all your devices if needed).
+
+Already installed Bubble Card with HACS? You don't need to do anything. Home Assistant moved it to the Marketplace when you updated to 2026.11, and it keeps receiving updates.
+
+</details>
+
+<details>
+
+<summary>With HACS (Home Assistant 2026.10 and older)</summary>
 
 <br>
 
@@ -70,7 +93,22 @@ You can also take a look at my YouTube channel for step by step videos.
 
 <br>
 
-[![Open Bubble Card on Home Assistant Community Store (HACS).](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=clooos&repository=Bubble-Card&category=frontend)
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Clooos&repository=Bubble-Card&category=plugin)
+
+The button opens Bubble Card in your Home Assistant. On Home Assistant 2026.10 or older it opens HACS instead, if you have it installed.
+<!-- ha-marketplace:exclude-end -->
+
+<details>
+
+<summary>Updating and removing</summary>
+
+<br>
+
+New versions appear under **Settings** → **Updates**. After an update, reload your browser (and clear your browser/app cache if the old version still shows).
+
+To remove Bubble Card, go to **Settings** → **Marketplace**, open "Bubble Card", click on the three dots menu (⋮) in the top right corner and select **Uninstall**. On Home Assistant 2026.10 and older, go to "HACS", open "Bubble Card", click on the three dots menu (⋮) and select **Remove**.
+
+</details>
 
 <br>
 
