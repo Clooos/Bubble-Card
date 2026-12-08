@@ -39,8 +39,9 @@ Once your instance is running, you can for example install the [Samba share](htt
 3. Configure and start it, your config folder will be available on your local network
 
 > [!important]
-> **If Bubble Card is already installed via HACS**, remove it first to avoid conflicts:
-> go to **HACS**, find Bubble Card, click the three-dot menu and select **Remove**, then clear your browser cache.
+> **If Bubble Card is already installed via the Marketplace or HACS**, remove it first to avoid conflicts:
+> go to **Settings** → **Marketplace**, open Bubble Card, click the three-dot menu and select **Uninstall**, then clear your browser cache.
+> On Home Assistant 2026.10 and older, go to **HACS** instead and select **Remove**.
 
 ---
 
