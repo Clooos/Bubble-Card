@@ -657,7 +657,6 @@ This card allows you to control your `cover` entities.
 | `close_service` | string | Optional | Any service or script | A service to close your cover, default to `cover.close_cover` |
 | `tilt_buttons` | string | Optional | `top` (default), `bottom`, `left`, `right`, `hidden` | Position of tilt control buttons (only shown if cover supports tilt) |
 | `open_tilt_service` | string | Optional | Any service or script | A service to open tilt, default to `cover.open_cover_tilt` |
-
 | `close_tilt_service` | string | Optional | Any service or script | A service to close tilt, default to `cover.close_cover_tilt` |
 | `button_action` | object | Optional | `tap_action`, `double_tap_action` or `hold_action`, see [actions](#tap-double-tap-and-hold-actions) | Allow to change the default actions on button click. |
 | `tap_action` | object | Optional | See [actions](#tap-double-tap-and-hold-actions) | Define the type of action on icon click, if undefined, `more-info` will be used. |
