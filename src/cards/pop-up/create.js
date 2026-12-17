@@ -1,5 +1,5 @@
 import { tGlobal } from '../../tools/localize.js';
-import { getPopupStyleDefault, hasClassicHeader, effectiveButtonType } from "./style.js";
+import { HOME_ASSISTANT_SURFACE_BACKGROUND, HOME_ASSISTANT_SURFACE_FILTER, getPopupStyleDefault, hasClassicHeader, effectiveButtonType, isHomeAssistantStyle } from "./style.js";
 import { render } from "lit";
 import { convertToRGBA } from "../../tools/style.js";
 import { createElement, forwardHaptic } from "../../tools/utils.js";
@@ -102,11 +102,11 @@ function _applyPopupVariables(context) {
 
   const _isBackdropHidden = context.config.hide_backdrop;
   const _hasBackdropBlur = context.config.backdrop_blur && context.config.backdrop_blur !== "0";
-  // The sheet of Home Assistant is a flat opaque surface: ha-bottom-sheet.ts
-  // leaves --ha-bottom-sheet-surface-backdrop-filter at none and paints
-  // --ha-dialog-surface-background straight. So that style starts from no blur
-  // and no translucency, where every other one keeps the Bubble defaults. A
-  // bg_blur or a bg_opacity written by the user still wins over both.
+  // The sheet of Home Assistant paints --ha-dialog-surface-background straight
+  // and runs --ha-dialog-surface-backdrop-filter, which is none unless the theme
+  // sets one. So that style starts from no blur of its own and no translucency,
+  // where every other one keeps the Bubble defaults. A bg_blur or a bg_opacity
+  // written by the user still wins over both.
   const _bgBlur = parseFloat(context.config.bg_blur ?? getPopupStyleDefault(context.config, "bg_blur"));
 
   // Avoids double backdrop-filter for performance
@@ -115,6 +115,11 @@ function _applyPopupVariables(context) {
     _popupBlurValue = "none";
   } else if (_bgBlur > 0) {
     _popupBlurValue = `blur(${_bgBlur}px)`;
+  } else if (isHomeAssistantStyle(context.config) && context.config.bg_blur == null) {
+    // The filter of the dialogs, so a theme with a translucent dialog surface
+    // gets the blur that keeps it readable (#2713). Unset, it is none, which
+    // costs nothing.
+    _popupBlurValue = HOME_ASSISTANT_SURFACE_FILTER;
   } else {
     // A blur of 0 is still a backdrop-filter to the engine, which keeps the
     // render surface and the filter pass of a real one for a result nobody can
@@ -342,16 +347,25 @@ export function createStructure(context) {
 
     if (!context.updatePopupColor) {
       context.updatePopupColor = () => {
-        const color = context.config.bg_color || getThemeBackgroundColor();
+        // Without a bg_color, the Home Assistant style wears the surface of the
+        // dialogs, not the one of the cards: a theme may give cards a
+        // translucent background the dialogs do not share (#2713).
+        const dialogSurface = !context.config.bg_color && isHomeAssistantStyle(context.config);
+        const color = context.config.bg_color || (dialogSurface ? HOME_ASSISTANT_SURFACE_BACKGROUND : getThemeBackgroundColor());
         const defaultOpacity = getPopupStyleDefault(context.config, 'bg_opacity');
         const opacity = Math.min(1, Math.max(0, (context.config.bg_opacity ?? defaultOpacity) / 100));
         const lightness = getPopupStyleDefault(context.config, 'bg_lightness');
         if (color === context._lastPopupBgColor && opacity === context._lastPopupBgOpacity) return;
         context._lastPopupBgColor = color;
         context._lastPopupBgOpacity = opacity;
-        const rgbaColor = convertToRGBA(color, opacity, lightness);
+        // Only the browser can resolve those variables, so a bg_opacity goes
+        // through color-mix rather than through convertToRGBA.
+        const withOpacity = (value) => dialogSurface
+          ? (value === 1 ? color : `color-mix(in srgb, ${color} ${Math.round(value * 1000) / 10}%, transparent)`)
+          : convertToRGBA(color, value, lightness);
+        const rgbaColor = withOpacity(opacity);
         const fadeOpacity = Math.min(1, opacity * 0.65);
-        const fadeColor = convertToRGBA(color, fadeOpacity, lightness);
+        const fadeColor = withOpacity(fadeOpacity);
 
         context.popUp.style.setProperty("--bubble-pop-up-background-color", rgbaColor);
         context.popUp.style.setProperty("--bubble-pop-up-fade-color", fadeColor);

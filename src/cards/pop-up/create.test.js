@@ -196,6 +196,8 @@ jest.unstable_mockModule('./editor.js', () => ({
 
 const { createHeader, createStructure, prepareStandaloneStructure, prepareStructure, renderHeaderButton } = await import('./create.js');
 const { handleButton } = await import('../../cards/button/index.js');
+const { getThemeBackgroundColor } = await import('./backdrop.js');
+const { convertToRGBA } = await import('../../tools/style.js');
 
 // `location` is a read-only global under Node, so it is replaced rather than
 // assigned to.
@@ -576,10 +578,68 @@ describe('prepareStandaloneStructure', () => {
         expect(context.popUp.style.setProperty).toHaveBeenCalledWith('--desktop-width', '720px');
     });
 
-    test('the Home Assistant style paints an opaque surface with no blur', () => {
-        // ha-bottom-sheet.ts leaves its surface filter at none and paints
-        // --ha-dialog-surface-background flat, so the reproduction cannot keep
-        // the translucency and the blur of a Bubble pop-up.
+    function buildColorContext(config) {
+        return {
+            config,
+            content: createMockElement('div'),
+            shadowRoot: createMockElement('div'),
+            popUp: createMockElement('div'),
+            editor: false,
+            detectedEditor: false,
+            closest: jest.fn(() => null),
+        };
+    }
+
+    test('the Home Assistant style wears the surface of the dialogs, not the one of the cards', () => {
+        // A theme may give cards a translucent --ha-card-background that the
+        // dialogs do not share (#2713).
+        const context = buildColorContext({ popup_style: 'home-assistant' });
+
+        createStructure(context);
+
+        const surface = 'var(--ha-dialog-surface-background, var(--card-background-color, var(--ha-color-surface-default)))';
+        expect(context.popUp.style.setProperty).toHaveBeenCalledWith('--bubble-pop-up-background-color', surface);
+        expect(context.popUp.style.setProperty).toHaveBeenCalledWith('--bubble-pop-up-fade-color', `color-mix(in srgb, ${surface} 65%, transparent)`);
+        expect(getThemeBackgroundColor).not.toHaveBeenCalled();
+        expect(convertToRGBA).not.toHaveBeenCalled();
+    });
+
+    test('a bg_opacity of the user thins the surface of the dialogs', () => {
+        const context = buildColorContext({ popup_style: 'home-assistant', bg_opacity: 50 });
+
+        createStructure(context);
+
+        expect(context.popUp.style.setProperty).toHaveBeenCalledWith(
+            '--bubble-pop-up-background-color',
+            'color-mix(in srgb, var(--ha-dialog-surface-background, var(--card-background-color, var(--ha-color-surface-default))) 50%, transparent)'
+        );
+    });
+
+    test('a bg_color of the user still wins over the surface of the dialogs', () => {
+        convertToRGBA.mockReturnValueOnce('rgba(18, 52, 86, 1)');
+        const context = buildColorContext({ popup_style: 'home-assistant', bg_color: '#123456' });
+
+        createStructure(context);
+
+        expect(convertToRGBA).toHaveBeenCalledWith('#123456', 1, 1);
+        expect(context.popUp.style.setProperty).toHaveBeenCalledWith('--bubble-pop-up-background-color', 'rgba(18, 52, 86, 1)');
+    });
+
+    test('every other style keeps the color of the cards', () => {
+        getThemeBackgroundColor.mockReturnValueOnce('rgb(28, 28, 28)');
+        convertToRGBA.mockReturnValueOnce('rgba(28, 28, 28, 0.88)');
+        const context = buildColorContext({});
+
+        createStructure(context);
+
+        expect(convertToRGBA).toHaveBeenCalledWith('rgb(28, 28, 28)', 0.88, 1.02);
+        expect(context.popUp.style.setProperty).toHaveBeenCalledWith('--bubble-pop-up-background-color', 'rgba(28, 28, 28, 0.88)');
+    });
+
+    test('the Home Assistant style runs the surface filter of the dialogs', () => {
+        // ha-bottom-sheet.ts paints --ha-dialog-surface-background and runs
+        // --ha-dialog-surface-backdrop-filter. A theme with a translucent dialog
+        // surface blurs through it (#2713); without one it resolves to none.
         const context = {
             config: { popup_style: 'home-assistant' },
             content: createMockElement('div'),
@@ -592,8 +652,40 @@ describe('prepareStandaloneStructure', () => {
 
         prepareStandaloneStructure(context);
 
+        expect(context.popUp.style.setProperty).toHaveBeenCalledWith('--custom-popup-filter', 'var(--ha-dialog-surface-backdrop-filter, none)');
+    });
+
+    test('a bg_blur of 0 written by the user leaves no filter, theme or not', () => {
+        const context = {
+            config: { popup_style: 'home-assistant', bg_blur: '0' },
+            content: createMockElement('div'),
+            shadowRoot: createMockElement('div'),
+            popUp: createMockElement('div'),
+            editor: false,
+            detectedEditor: false,
+            closest: jest.fn(() => null),
+        };
+
+        prepareStandaloneStructure(context);
+
         // Not blur(0px), which the engine still treats as a filter to run on
         // every frame of the slide.
+        expect(context.popUp.style.setProperty).toHaveBeenCalledWith('--custom-popup-filter', 'none');
+    });
+
+    test('a blurred backdrop still spares the Home Assistant style a second filter', () => {
+        const context = {
+            config: { popup_style: 'home-assistant', backdrop_blur: '6' },
+            content: createMockElement('div'),
+            shadowRoot: createMockElement('div'),
+            popUp: createMockElement('div'),
+            editor: false,
+            detectedEditor: false,
+            closest: jest.fn(() => null),
+        };
+
+        prepareStandaloneStructure(context);
+
         expect(context.popUp.style.setProperty).toHaveBeenCalledWith('--custom-popup-filter', 'none');
     });
 
