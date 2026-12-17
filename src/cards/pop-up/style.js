@@ -60,9 +60,17 @@ const BUBBLE_STYLE_DEFAULTS = {
     shadow_opacity: 0,
 };
 
+// The surface of Home Assistant's dialogs and sheets, as ha-dialog.ts and
+// ha-bottom-sheet.ts read it. A theme can make it translucent, and then it
+// blurs what is behind through the filter (#2713), so the Home Assistant style
+// takes both from the same variables rather than from the cards.
+export const HOME_ASSISTANT_SURFACE_BACKGROUND = 'var(--ha-dialog-surface-background, var(--card-background-color, var(--ha-color-surface-default)))';
+export const HOME_ASSISTANT_SURFACE_FILTER = 'var(--ha-dialog-surface-backdrop-filter, none)';
+
 const HOME_ASSISTANT_STYLE_DEFAULTS = {
-    // ha-bottom-sheet.ts paints --ha-dialog-surface-background flat and leaves
-    // its surface filter at none, on the value itself and not a step above it.
+    // ha-bottom-sheet.ts paints --ha-dialog-surface-background flat, and its
+    // surface filter is none unless the theme sets one. A Bubble blur of 0
+    // leaves that filter to the theme.
     bg_opacity: 100,
     bg_blur: 0,
     bg_lightness: 1,
