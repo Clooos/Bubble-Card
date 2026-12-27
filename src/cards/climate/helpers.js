@@ -80,7 +80,7 @@ export function getClimateColor(context) {
 
     switch (state) {
         case "fan_only":
-            overlayColor = 'var(--bubble-state-climate-fan-only-color, var(--state-climate-fan-only-color, var(--state-climate-active-color, var(--state-active-color))))';
+            overlayColor = 'var(--bubble-state-climate-fan-only-color, var(--state-climate-fan_only-color, var(--state-climate-active-color, var(--state-active-color))))';
             break;
         case "dry":
             overlayColor = 'var(--bubble-state-climate-dry-color, var(--state-climate-dry-color, var(--state-climate-active-color, var(--state-active-color))))';
