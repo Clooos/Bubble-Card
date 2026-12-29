@@ -21,6 +21,7 @@ export function createDragClickSwallow(element) {
             pendingRelease = null;
         }
         element?.removeEventListener?.('click', swallow, true);
+        element?.removeEventListener?.('pointerdown', release, true);
     }
 
     return {
@@ -33,6 +34,12 @@ export function createDragClickSwallow(element) {
         scheduleRelease() {
             if (pendingRelease) clearTimeout(pendingRelease);
             pendingRelease = setTimeout(release, 0);
+        },
+        // For a drag that is over before the finger or the button is up: its
+        // click is still to come, and the next press is the first sign that a
+        // click belongs to something else.
+        releaseOnNextPress() {
+            element?.addEventListener?.('pointerdown', release, true);
         },
         release
     };
