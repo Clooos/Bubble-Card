@@ -87,6 +87,26 @@ describe('createDragClickSwallow', () => {
         expect(element.click().preventDefault).toHaveBeenCalled();
     });
 
+    test('a drag that is over before the release keeps its swallow until the next press', () => {
+        swallow.arm();
+        swallow.releaseOnNextPress();
+        jest.advanceTimersByTime(1000);
+
+        expect(element.click().preventDefault).toHaveBeenCalled();
+
+        element.listeners.find((entry) => entry.type === 'pointerdown').handler();
+
+        expect(element.listeners).toHaveLength(0);
+    });
+
+    test('a new drag does not keep the wait of the one before', () => {
+        swallow.arm();
+        swallow.releaseOnNextPress();
+        swallow.arm();
+
+        expect(element.listeners).toHaveLength(1);
+    });
+
     test('an element that cannot take listeners is not a crash', () => {
         const orphan = createDragClickSwallow(null);
 

@@ -514,15 +514,8 @@ export function createSliderStructure(context, config = {}) {
   function onPointerMove(e) {
     // Check if this is scroll intent - if so, don't interfere with scrolling
     if (detectScrollIntent(e)) {
-      unlockTouchActions();
-      isScrollIntent = true;
-      hasPrimaryAxisIntent = false;
-      releasePointerCaptureSafely(e);
-      detachPointerListeners();
-      options.targetElement.classList.remove('is-dragging');
-      context.dragging = false;
-      window.isScrolling = false;
-      resetSliderRectCache();
+      cancelDrag(e);
+      dragClickSwallow.releaseOnNextPress();
       return;
     }
 
@@ -580,7 +573,13 @@ export function createSliderStructure(context, config = {}) {
     if (timeSinceDragStart < cancelGracePeriod) {
       return;
     }
-    
+
+    cancelDrag(e);
+    dragClickSwallow.scheduleRelease();
+  }
+
+  // End the drag without updating the entity
+  function cancelDrag(e) {
     releasePointerCaptureSafely(e);
     
     if (draggingTimeout) {
@@ -589,14 +588,13 @@ export function createSliderStructure(context, config = {}) {
 
     options.targetElement.classList.remove('is-dragging');
     detachPointerListeners();
-    dragClickSwallow.scheduleRelease();
     resetGestureIntent();
     resetSliderRectCache();
     unlockTouchActions();
 
     // Reset to current entity value without updating the entity
-    const currentPercentage = calculateVisualPercentage(calculateInitialPercentage());
-    
+    const currentPercentage = calculateInitialPercentage();
+
     if (isColorMode && context.elements.colorCursor) {
       setColorCursorPosition?.(currentPercentage);
       if (typeof context.updateColorCursorIndicator === 'function') {
