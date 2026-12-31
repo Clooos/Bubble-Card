@@ -287,3 +287,49 @@ describe('a gesture the page never sees the end of', () => {
     expect(fired).toEqual(['tap']);
   });
 });
+
+// A slide ends in handleEnd's early return, which used to leave its hold timer
+// running and its move listeners on the document. Reported as #2763.
+describe('a press that turned into a slide leaves nothing behind', () => {
+  beforeEach(() => { jest.clearAllMocks(); jest.useFakeTimers(); win.isScrolling = false; });
+  afterEach(() => { jest.runOnlyPendingTimers(); jest.useRealTimers(); });
+
+  const slide = (el, from, to) => {
+    body.dispatchEvent(press('pointerdown', el, { x: from }));
+    doc.dispatchEvent(press('pointermove', el, { x: to }));
+    el.dispatchEvent(press('pointerup', el, { x: to }));
+  };
+
+  test('the next tap fires even when the finger moves a little', () => {
+    const slider = makeCard();
+    const button = makeCard();
+
+    slide(slider.el, 10, 18);
+    jest.advanceTimersByTime(400);
+
+    body.dispatchEvent(press('pointerdown', button.el, { x: 200 }));
+    doc.dispatchEvent(press('pointermove', button.el, { x: 202 }));
+    button.el.dispatchEvent(press('pointerup', button.el, { x: 202 }));
+
+    expect(slider.fired).toEqual([]);
+    expect(button.fired).toEqual(['tap']);
+  });
+
+  test('the hold indicator does not appear once the finger is up', () => {
+    const { el, fired } = makeCard({ hold_action: { action: 'more-info' } });
+    const shown = jest.spyOn(body, 'appendChild');
+    const created = jest.spyOn(doc, 'createElement');
+
+    slide(el, 10, 18);
+    const timersLeft = jest.getTimerCount();
+    jest.advanceTimersByTime(1000);
+
+    // Only the isScrolling reset and the indicator's hide may be pending
+    expect(timersLeft).toBeLessThanOrEqual(2);
+    expect(shown).not.toHaveBeenCalled();
+    expect(created).not.toHaveBeenCalled();
+    expect(fired).toEqual([]);
+    shown.mockRestore();
+    created.mockRestore();
+  });
+});
