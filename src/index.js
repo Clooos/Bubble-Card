@@ -19,6 +19,7 @@ import { beginTemplateRender, sweepTemplates, releaseTemplates, refreshTemplateS
 import { maybeShowMigrationNotice } from './cards/pop-up/migration.js';
 import { registerForIconRefresh, unregisterForIconRefresh } from './tools/icon.js';
 import { monotonicNow } from './tools/monotonic-time.js';
+import { runWithInstantSliderWrites } from './components/slider/instant-writes.js';
 import BubbleCardEditor from './editor/bubble-card-editor.js';
 
 import { cleanupPopUp, handlePopUp } from './cards/pop-up/index.js';
@@ -101,6 +102,7 @@ const handlers = {
 // only ever be one window late, never stale. An isolated change, which is what a
 // user interaction produces, still renders immediately.
 const hassRenderWindowMs = 50;
+const sliderReconnectWindowMs = 1000;
 
 // A card Home Assistant moves in the DOM takes its pop-up shell out of the
 // document and straight back, and a transition only runs from a style the shell
@@ -136,6 +138,9 @@ class BubbleCard extends HTMLElement {
 
   connectedCallback() {
     this.isConnected = true;
+    // On busy views the current hass can arrive several frames after reconnect.
+    // Any card can host a slider in a sub-button.
+    this._sliderReconnectAt = this._everConnected && this._hass ? monotonicNow() : null;
     // Back from a move, with the pop-up still whole.
     if (this._popUpTeardownTimer) {
       clearTimeout(this._popUpTeardownTimer);
@@ -383,6 +388,8 @@ class BubbleCard extends HTMLElement {
       createBubbleDefaultColor();
     }
     this._hass = hass;
+    const reconnectAt = this._sliderReconnectAt;
+    this._sliderReconnectAt = null;
 
     // An off-screen preview keeps the newest hass and pays nothing else. The
     // picker holds every preview it built live and hands each of them a
@@ -404,7 +411,11 @@ class BubbleCard extends HTMLElement {
       return;
     }
 
-    this.renderCoalesced();
+    if (reconnectAt != null && monotonicNow() - reconnectAt < sliderReconnectWindowMs) {
+      runWithInstantSliderWrites(() => this.updateBubbleCard());
+    } else {
+      this.renderCoalesced();
+    }
 
     if (this.isConnected && this.config?.card_type === 'pop-up' && !Array.isArray(this.config?.cards) && !this.editor) {
       maybeShowMigrationNotice(hass, this.config.hash, this);
