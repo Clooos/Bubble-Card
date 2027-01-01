@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { isInstantSliderWrite } from './components/slider/instant-writes.js';
 
 // The element module pulls in every card handler; everything is mocked so the
 // tests can drive the custom-element lifecycle contract in isolation.
@@ -263,6 +264,28 @@ describe('BubbleCard hass render coalescing', () => {
     const movingHass = (extra = {}) => ({
         states: { 'light.a': { state: `s${movingTick++}`, attributes: {} } },
         ...extra,
+    });
+
+    test('settles the returning slider immediately but animates later changes', () => {
+        const card = createCard({ card_type: 'button', button_type: 'slider', entity: 'light.a' });
+        const renders = [];
+        handleButton.mockImplementation(current => renders.push([current._hass.value, isInstantSliderWrite()]));
+        try {
+            card.hass = movingHass({ value: 60 });
+            card.connectedCallback();
+            card.disconnectedCallback();
+            jest.advanceTimersByTime(500);
+            card.connectedCallback();
+            card.hass = movingHass({ value: 20 });
+            expect(renders.at(-1)).toEqual([20, true]);
+
+            card.hass = movingHass({ value: 30 });
+            jest.advanceTimersByTime(50);
+            expect(renders.at(-1)).toEqual([30, false]);
+        } finally {
+            handleButton.mockReset();
+            card.disconnectedCallback();
+        }
     });
 
     test('renders straight away when the card has been idle', () => {

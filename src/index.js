@@ -19,6 +19,7 @@ import { beginTemplateRender, sweepTemplates, releaseTemplates, refreshTemplateS
 import { maybeShowMigrationNotice } from './cards/pop-up/migration.js';
 import { registerForIconRefresh, unregisterForIconRefresh } from './tools/icon.js';
 import { monotonicNow } from './tools/monotonic-time.js';
+import { runWithInstantSliderWrites } from './components/slider/instant-writes.js';
 import BubbleCardEditor from './editor/bubble-card-editor.js';
 
 import { cleanupPopUp, handlePopUp } from './cards/pop-up/index.js';
@@ -136,6 +137,10 @@ class BubbleCard extends HTMLElement {
 
   connectedCallback() {
     this.isConnected = true;
+    // A cached view can reconnect with the previous hass before HA supplies
+    // the current one. Only the first tick in this render window is a catch-up.
+    this._sliderReconnectAt = this._everConnected && this._hass && this.config?.button_type === 'slider'
+      ? monotonicNow() : null;
     // Back from a move, with the pop-up still whole.
     if (this._popUpTeardownTimer) {
       clearTimeout(this._popUpTeardownTimer);
@@ -383,6 +388,8 @@ class BubbleCard extends HTMLElement {
       createBubbleDefaultColor();
     }
     this._hass = hass;
+    const reconnectAt = this._sliderReconnectAt;
+    this._sliderReconnectAt = null;
 
     // An off-screen preview keeps the newest hass and pays nothing else. The
     // picker holds every preview it built live and hands each of them a
@@ -404,7 +411,11 @@ class BubbleCard extends HTMLElement {
       return;
     }
 
-    this.renderCoalesced();
+    if (reconnectAt != null && monotonicNow() - reconnectAt < hassRenderWindowMs) {
+      runWithInstantSliderWrites(() => this.updateBubbleCard());
+    } else {
+      this.renderCoalesced();
+    }
 
     if (this.isConnected && this.config?.card_type === 'pop-up' && !Array.isArray(this.config?.cards) && !this.editor) {
       maybeShowMigrationNotice(hass, this.config.hash, this);
