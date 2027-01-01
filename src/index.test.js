@@ -266,8 +266,13 @@ describe('BubbleCard hass render coalescing', () => {
         ...extra,
     });
 
-    test('settles the returning slider immediately but animates later changes', () => {
-        const card = createCard({ card_type: 'button', button_type: 'slider', entity: 'light.a' });
+    test.each([
+        ['slider', { button_type: 'slider' }, 0, true],
+        ['slider on a busy view', { button_type: 'slider' }, 250, true],
+        ['sub-button slider', { button_type: 'state', sub_button: [{ sub_button_type: 'slider' }] }, 0, true],
+        ['slider after the reconnect window', { button_type: 'slider' }, 1000, false],
+    ])('handles the first update for a returning %s and animates later changes', (_, config, delay, instant) => {
+        const card = createCard({ card_type: 'button', entity: 'light.a', ...config });
         const renders = [];
         handleButton.mockImplementation(current => renders.push([current._hass.value, isInstantSliderWrite()]));
         try {
@@ -276,8 +281,9 @@ describe('BubbleCard hass render coalescing', () => {
             card.disconnectedCallback();
             jest.advanceTimersByTime(500);
             card.connectedCallback();
-            card.hass = movingHass({ value: 20 });
-            expect(renders.at(-1)).toEqual([20, true]);
+            jest.advanceTimersByTime(delay);
+            card.hass = movingHass({ value: 57 });
+            expect(renders.at(-1)).toEqual([57, instant]);
 
             card.hass = movingHass({ value: 30 });
             jest.advanceTimersByTime(50);

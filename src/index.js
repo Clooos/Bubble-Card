@@ -102,6 +102,7 @@ const handlers = {
 // only ever be one window late, never stale. An isolated change, which is what a
 // user interaction produces, still renders immediately.
 const hassRenderWindowMs = 50;
+const sliderReconnectWindowMs = 1000;
 
 // A card Home Assistant moves in the DOM takes its pop-up shell out of the
 // document and straight back, and a transition only runs from a style the shell
@@ -137,10 +138,9 @@ class BubbleCard extends HTMLElement {
 
   connectedCallback() {
     this.isConnected = true;
-    // A cached view can reconnect with the previous hass before HA supplies
-    // the current one. Only the first tick in this render window is a catch-up.
-    this._sliderReconnectAt = this._everConnected && this._hass && this.config?.button_type === 'slider'
-      ? monotonicNow() : null;
+    // On busy views the current hass can arrive several frames after reconnect.
+    // Any card can host a slider in a sub-button.
+    this._sliderReconnectAt = this._everConnected && this._hass ? monotonicNow() : null;
     // Back from a move, with the pop-up still whole.
     if (this._popUpTeardownTimer) {
       clearTimeout(this._popUpTeardownTimer);
@@ -411,7 +411,7 @@ class BubbleCard extends HTMLElement {
       return;
     }
 
-    if (reconnectAt != null && monotonicNow() - reconnectAt < hassRenderWindowMs) {
+    if (reconnectAt != null && monotonicNow() - reconnectAt < sliderReconnectWindowMs) {
       runWithInstantSliderWrites(() => this.updateBubbleCard());
     } else {
       this.renderCoalesced();
